@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>flask-spurl example</title>
+</head>
+<body>
+  <p>Current URL: <code>{{ request.url }}</code></p>
+  <p><a href="{{ spurl(base=request.url, toggle_query="sort=ascending,descending") }}">Toggle sort order</a></p>
+</body>
+</html>
