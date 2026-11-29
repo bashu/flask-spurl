@@ -1,0 +1,19 @@
+Changes
+-------
+
+0.1.0 (unreleased)
+~~~~~~~~~~~~~~~~~~
+
+First release of flask-spurl, a port of django-spurl 0.6.9 to Flask.
+
+* The ``{% spurl %}`` tag is replaced by the Jinja function ``spurl(...)``,
+  registered by the ``flask_spurl.Spurl`` extension. The same builder is
+  available in Python as ``flask_spurl.build_url``.
+* Argument names and their meaning are kept. A repeated argument is
+  passed as a list, and ``as var`` is replaced by ``{% set %}``.
+* Argument values are no longer rendered as templates. In django-spurl,
+  data passed to the tag could run template code (template injection).
+* The ``autoescape`` argument is removed; escaping follows the Jinja
+  environment.
+* Unknown arguments and calls without arguments raise ``TypeError``.
+* Requires Python 3.12+, Flask 3.1+ and urlobject 3.0+.

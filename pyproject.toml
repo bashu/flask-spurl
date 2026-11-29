@@ -1,0 +1,136 @@
+[build-system]
+build-backend = "hatchling.build"
+requires = [ "hatch-fancy-pypi-readme>=24.1", "hatchling>=1.27" ]
+
+[project]
+name = "flask-spurl"
+version = "0.1.0"
+description = "A Flask extension for building and changing URLs in Jinja templates."
+license = "Unlicense"
+license-files = [ "UNLICENSE" ]
+maintainers = [ { name = "Basil Shubin", email = "basil.shubin@gmail.com" } ]
+authors = [
+  { name = "Jamie Matthews", email = "jamie.matthews@jamesturk.net" },
+]
+requires-python = ">=3.12"
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Web Environment",
+  "Framework :: Flask",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dynamic = [ "readme" ]
+dependencies = [
+  "flask>=3.1",
+  "urlobject>=3.0",
+]
+urls.download = "https://github.com/bashu/flask-spurl/zipball/master"
+urls.homepage = "https://github.com/bashu/flask-spurl/"
+
+[dependency-groups]
+dev = [
+  "coverage==7.17.2",
+  "mypy==2.4.1",
+  "pre-commit==4.7.0",
+  "pytest==9.2.0",
+  "pytest-sugar==1.1.1",
+  "ruff==0.17.4",
+]
+
+[tool.hatch]
+metadata.hooks.fancy-pypi-readme.content-type = "text/x-rst"
+metadata.hooks.fancy-pypi-readme.fragments = [ { path = "README.rst" }, { text = "\n" }, { path = "CHANGES.rst" } ]
+build.targets.wheel.packages = [ "src/flask_spurl" ]
+build.targets.sdist.only-include = [ "src", "AUTHORS", "CHANGES.rst", "README.rst" ]
+
+# ==== ruff ====
+[tool.ruff]
+lint.select = [
+  "A",
+  "ASYNC",
+  "B",
+  "BLE",
+  "C4",
+  "C90",
+  "COM",
+  "DTZ",
+  "E",
+  "EM",
+  "ERA",
+  "EXE",
+  "F",
+  "FA",
+  "FBT",
+  "FLY",
+  "G",
+  "I",
+  "ICN",
+  "INP",
+  "INT",
+  "ISC",
+  "N",
+  "PD",
+  "PERF",
+  "PGH",
+  "PIE",
+  "PL",
+  "PT",
+  "PTH",
+  "PYI",
+  "Q",
+  "RET",
+  "RSE",
+  "RUF",
+  "S",
+  "SIM",
+  "SLF",
+  "SLOT",
+  "T10",
+  "T20",
+  "TC",
+  "TID",
+  "TRY",
+  "UP",
+  "W",
+  "YTT",
+]
+lint.ignore = [
+  "RUF012", # Mutable class attributes should be annotated with `typing.ClassVar`
+  "S101",   # Use of assert detected https://docs.astral.sh/ruff/rules/assert/
+  "SIM102", # sometimes it's better to nest
+  # of types for comparison.
+  # Deactivated because it can make the code slow:
+  # https://github.com/astral-sh/ruff/issues/7871
+]
+lint.isort.default-section = "third-party"
+lint.isort.force-single-line = true
+lint.isort.known-first-party = [ "flask_spurl" ]
+lint.isort.section-order = [ "future", "standard-library", "flask", "third-party", "first-party", "local-folder" ]
+lint.isort.sections.flask = [ "flask" ]
+
+# ==== pyproject-fmt ====
+[tool.pyproject-fmt]
+keep_full_version = true
+
+# ==== mypy ====
+[tool.mypy]
+ignore_missing_imports = true
+python_version = "3.15"
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unused_configs = true
+
+# ==== coverage ====
+[tool.coverage]
+run.source = [ "flask_spurl" ]
+run.relative_files = true
