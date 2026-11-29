@@ -1,7 +1,7 @@
 Changes
 -------
 
-0.1.0 (unreleased)
+0.1.0 (2026-11-29)
 ~~~~~~~~~~~~~~~~~~
 
 First release of flask-spurl, a port of django-spurl 0.6.9 to Flask.
