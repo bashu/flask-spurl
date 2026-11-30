@@ -35,12 +35,12 @@ urls.homepage = "https://github.com/bashu/flask-spurl/"
 
 [dependency-groups]
 dev = [
-  "coverage==7.17.2",
+  "coverage==7.17.5",
   "mypy==2.4.1",
   "pre-commit==4.7.0",
   "pytest==9.2.0",
   "pytest-sugar==1.1.1",
-  "ruff==0.17.4",
+  "ruff==0.17.6",
 ]
 
 [tool.hatch]
