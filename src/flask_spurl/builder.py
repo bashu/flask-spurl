@@ -8,20 +8,29 @@ from urlobject import URLObject
 from urlobject.query_string import QueryString
 
 TRUE_RE = re.compile(r"^(true|on)$", flags=re.IGNORECASE)
+FALSE_RE = re.compile(r"^(false|off)$", flags=re.IGNORECASE)
 
 
-def convert_to_boolean(value: object) -> bool | None:
-    """Return ``value`` if it is a boolean, or whether a string is ``true`` or ``on``.
+def convert_to_boolean(value: object) -> bool:
+    """Return a boolean as is, and read ``true``/``on`` or ``false``/``off`` strings.
 
-    Any other value gives ``None``.
+    String matching ignores case. Any other value raises ``ValueError``.
     """
     if isinstance(value, bool):
         return value
 
     if isinstance(value, str):
-        return bool(TRUE_RE.match(value))
+        if TRUE_RE.match(value):
+            return True
 
-    return None
+        if FALSE_RE.match(value):
+            return False
+
+    msg = (
+        f"Invalid secure value: {value!r}. "
+        "Use True, False, 'true', 'on', 'false' or 'off'."
+    )
+    raise ValueError(msg)
 
 
 def parse_query(query: str | Mapping[str, Any]) -> Mapping[str, Any]:

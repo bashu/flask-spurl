@@ -113,3 +113,11 @@ def test_context_value_is_not_rendered(
     )
 
     assert rendered == f"http://example.com/{user_input}"
+
+
+def test_undefined_secure_value_raises(make_app: MakeApp, render: Render) -> None:
+    app = make_app()
+    Spurl(app)
+
+    with pytest.raises(ValueError, match="Invalid secure value: Undefined"):
+        render(app, '{{ spurl(base="https://example.com", secure=missing) }}')
