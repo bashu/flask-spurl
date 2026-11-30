@@ -1,6 +1,14 @@
 Changes
 -------
 
+0.2.0 (2026-11-30)
+~~~~~~~~~~~~~~~~~~
+
+* **Breaking:** ``secure`` accepts only booleans and the strings
+  ``"true"``, ``"on"``, ``"false"`` and ``"off"`` (in any case). Any other
+  value, such as ``"yes"``, ``"1"``, ``None`` or a missing template
+  variable, raises ``ValueError`` instead of silently giving ``http``.
+
 0.1.0 (2026-11-29)
 ~~~~~~~~~~~~~~~~~~
 

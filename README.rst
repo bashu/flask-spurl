@@ -138,8 +138,9 @@ scheme
     gives ``https:///foo/bar``.
 
 secure
-    Use ``https`` when the value is ``True`` or one of the strings
-    ``"true"`` and ``"on"`` (in any case), and ``http`` otherwise.
+    Use ``https`` for ``True`` or the strings ``"true"`` and ``"on"``,
+    and ``http`` for ``False`` or the strings ``"false"`` and ``"off"``
+    (strings in any case). Any other value raises ``ValueError``.
 
 host
     Set the host: ``spurl(base="http://example.com/some/path/", host="google.com")``
@@ -229,6 +230,10 @@ then ``set_query``, then ``add_query`` again, nest the calls:
 ``spurl(base=spurl(base=url, add_query="a=1", set_query="b=2"), add_query="c=3")``.
 
 Unknown arguments, and calls without arguments, raise ``TypeError``.
+By default Jinja turns a missing template variable into an empty
+string, so ``spurl(base=missing)`` quietly gives an empty URL. Set
+``app.jinja_env.undefined = jinja2.StrictUndefined`` to make missing
+variables fail instead.
 
 Escaping and security
 ---------------------
@@ -262,6 +267,9 @@ The arguments and their meaning are the same. The differences:
 - The ``autoescape`` argument is gone; escaping follows the Jinja
   environment.
 - Unknown arguments raise ``TypeError`` instead of being ignored.
+- ``secure`` accepts only booleans and ``"true"``, ``"on"``,
+  ``"false"`` or ``"off"``; other values raise ``ValueError`` instead
+  of meaning ``http``.
 
 Development
 -----------

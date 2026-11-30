@@ -1,8 +1,7 @@
 Authors & Contributors
 ======================
 
-* Jamie Matthews
 * Basil Shubin
-* Ed Stafford
-* Tom Christie
-* Jakub Musil
+
+flask-spurl is a port of django-spurl by Jamie Matthews and its
+contributors: https://github.com/j4mie/django-spurl

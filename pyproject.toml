@@ -4,14 +4,11 @@ requires = [ "hatch-fancy-pypi-readme>=24.1", "hatchling>=1.27" ]
 
 [project]
 name = "flask-spurl"
-version = "0.1.0"
+version = "0.2.0"
 description = "A Flask extension for building and changing URLs in Jinja templates."
 license = "Unlicense"
 license-files = [ "UNLICENSE" ]
-maintainers = [ { name = "Basil Shubin", email = "basil.shubin@gmail.com" } ]
-authors = [
-  { name = "Jamie Matthews", email = "jamie.matthews@jamesturk.net" },
-]
+authors = [ { name = "Basil Shubin", email = "basil.shubin@gmail.com" } ]
 requires-python = ">=3.12"
 classifiers = [
   "Development Status :: 3 - Alpha",

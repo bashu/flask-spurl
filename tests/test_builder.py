@@ -21,12 +21,17 @@ OTHER_URL = "https://example.com:8888/some/path/?foo=bar&bar=foo#newfragment"
         ("on", True),
         ("False", False),
         ("off", False),
-        ("randomstring", False),
-        (1, None),
+        ("OFF", False),
     ],
 )
-def test_convert_to_boolean(value: object, expected: bool | None) -> None:  # noqa: FBT001
+def test_convert_to_boolean(value: object, expected: bool) -> None:  # noqa: FBT001
     assert convert_to_boolean(value) is expected
+
+
+@pytest.mark.parametrize("value", ["yes", "1", "randomstring", None, 1])
+def test_unrecognised_secure_value_raises(value: object) -> None:
+    with pytest.raises(ValueError, match=rf"Invalid secure value: {value!r}\."):
+        build_url(base="https://example.com", secure=value)
 
 
 @pytest.mark.parametrize(
@@ -105,6 +110,11 @@ def test_base_order_and_defaults(arguments: dict, expected: str) -> None:
             {"base": "https://www.google.com", "secure": False},
             GOOGLE,
             id="insecure-bool",
+        ),
+        pytest.param(
+            {"base": "https://www.google.com", "secure": "OFF"},
+            GOOGLE,
+            id="insecure-off",
         ),
         pytest.param(
             {"base": "http://google.com", "scheme": "ftp"},
