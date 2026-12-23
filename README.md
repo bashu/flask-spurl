@@ -2,12 +2,12 @@
 
 [Full report](https://htmlpreview.github.io/?https://github.com/bashu/flask-spurl/blob/python-coverage-comment-action-data/htmlcov/index.html)
 
-| Name                             |    Stmts |     Miss |    Cover |   Missing |
-|--------------------------------- | -------: | -------: | -------: | --------: |
-| src/flask\_spurl/\_\_init\_\_.py |        4 |        0 |     100% |           |
-| src/flask\_spurl/builder.py      |      104 |        0 |     100% |           |
-| src/flask\_spurl/extension.py    |        9 |        0 |     100% |           |
-| **TOTAL**                        |  **117** |    **0** | **100%** |           |
+| Name                             |    Stmts |     Miss |   Cover |   Missing |
+|--------------------------------- | -------: | -------: | ------: | --------: |
+| src/flask\_spurl/\_\_init\_\_.py |        4 |        0 |    100% |           |
+| src/flask\_spurl/builder.py      |      124 |        1 |     99% |       162 |
+| src/flask\_spurl/extension.py    |        9 |        0 |    100% |           |
+| **TOTAL**                        |  **137** |    **1** | **99%** |           |
 
 
 ## Setup coverage badge
