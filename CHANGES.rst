@@ -9,6 +9,12 @@ Unreleased
   keys are accepted, empty query input leaves the existing query unchanged where
   appropriate, and ``None`` query arguments are treated as empty values.
 
+* ``None`` is now treated the same as an empty string for every argument, matching
+  django-spurl. Empty and ``None`` non-query values no longer raise ``TypeError`` or
+  ``AttributeError``, and copying from a URL without a scheme or host leaves those
+  components unchanged. As a result, ``base=None`` produces ``""`` instead of
+  ``"None"``, and the ``ValueError`` message for ``secure=None`` names ``''``.
+
 0.2.0 (2026-11-30)
 ~~~~~~~~~~~~~~~~~~
 

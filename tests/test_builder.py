@@ -28,9 +28,15 @@ def test_convert_to_boolean(value: object, expected: bool) -> None:  # noqa: FBT
     assert convert_to_boolean(value) is expected
 
 
-@pytest.mark.parametrize("value", ["yes", "1", "randomstring", None, 1])
+@pytest.mark.parametrize("value", ["yes", "1", "randomstring", 1])
 def test_unrecognised_secure_value_raises(value: object) -> None:
     with pytest.raises(ValueError, match=rf"Invalid secure value: {value!r}\."):
+        build_url(base="https://example.com", secure=value)
+
+
+@pytest.mark.parametrize("value", ["", None])
+def test_empty_secure_value_is_reported_as_empty_string(value: object) -> None:
+    with pytest.raises(ValueError, match="Invalid secure value: ''\\."):
         build_url(base="https://example.com", secure=value)
 
 
@@ -731,3 +737,113 @@ def test_none_query_argument_means_empty_value(
     expected: str,
 ) -> None:
     assert build_url(**arguments) == expected
+
+
+FULL_URL = "https://user:pass@example.com:8000/x?a=1#f"
+
+
+@pytest.mark.parametrize("value", ["", None])
+@pytest.mark.parametrize(
+    ("argument", "expected"),
+    [
+        pytest.param("scheme", FULL_URL, id="scheme-unchanged"),
+        pytest.param("scheme_from", FULL_URL, id="scheme-from-unchanged"),
+        pytest.param("host", FULL_URL, id="host-unchanged"),
+        pytest.param("host_from", FULL_URL, id="host-from-unchanged"),
+        pytest.param("port", FULL_URL, id="port-unchanged"),
+        pytest.param(
+            "auth",
+            "https://example.com:8000/x?a=1#f",
+            id="auth-removed",
+        ),
+        pytest.param(
+            "port_from",
+            "https://user:pass@example.com/x?a=1#f",
+            id="port-from-removed",
+        ),
+        pytest.param(
+            "path",
+            "https://user:pass@example.com:8000?a=1#f",
+            id="path-cleared",
+        ),
+        pytest.param(
+            "path_from",
+            "https://user:pass@example.com:8000?a=1#f",
+            id="path-from-cleared",
+        ),
+        pytest.param(
+            "add_path",
+            "https://user:pass@example.com:8000/x/?a=1#f",
+            id="add-path-slash",
+        ),
+        pytest.param(
+            "add_path_from",
+            "https://user:pass@example.com:8000/x/?a=1#f",
+            id="add-path-from-slash",
+        ),
+        pytest.param(
+            "fragment",
+            "https://user:pass@example.com:8000/x?a=1",
+            id="fragment-cleared",
+        ),
+        pytest.param(
+            "fragment_from",
+            "https://user:pass@example.com:8000/x?a=1",
+            id="fragment-from-cleared",
+        ),
+        pytest.param(
+            "remove_query_params_except",
+            "https://user:pass@example.com:8000/x#f",
+            id="all-query-removed",
+        ),
+    ],
+)
+def test_empty_and_none_non_query_argument_means_empty_value(
+    argument: str,
+    value: object,
+    expected: str,
+) -> None:
+    assert build_url(base=FULL_URL, **{argument: value}) == expected
+
+
+@pytest.mark.parametrize("value", ["", None])
+def test_empty_base_gives_empty_url(value: object) -> None:
+    assert build_url(path="/x", base=value) == ""
+
+
+@pytest.mark.parametrize(
+    ("argument", "expected"),
+    [
+        pytest.param("scheme_from", FULL_URL, id="scheme-from-no-scheme"),
+        pytest.param("host_from", FULL_URL, id="host-from-no-host"),
+        pytest.param(
+            "port_from",
+            "https://user:pass@example.com/x?a=1#f",
+            id="port-from-no-port",
+        ),
+    ],
+)
+def test_copy_from_url_without_component(argument: str, expected: str) -> None:
+    assert build_url(base=FULL_URL, **{argument: "/y"}) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"scheme": [None, "http"]},
+            "http://user:pass@example.com:8000/x?a=1#f",
+            id="scheme-list",
+        ),
+        pytest.param(
+            {"add_path": [None, "a"]},
+            "https://user:pass@example.com:8000/x/a?a=1#f",
+            id="add-path-list",
+        ),
+    ],
+)
+def test_none_item_in_list_argument_means_empty_value(
+    arguments: dict,
+    expected: str,
+) -> None:
+    assert build_url(base=FULL_URL, **arguments) == expected

@@ -85,7 +85,7 @@ class URLBuilder:
             items = value if isinstance(value, list | tuple) else (value,)
 
             for item in items:
-                handler(item)
+                handler("" if item is None else item)
 
         self.set_sensible_defaults()
 
@@ -171,16 +171,24 @@ class URLBuilder:
                 self.url = self.url.set_query_param(name, first)
 
     def handle_scheme(self, value: str) -> None:
-        self.url = self.url.with_scheme(value)
+        if value:
+            self.url = self.url.with_scheme(value)
 
     def handle_scheme_from(self, value: str) -> None:
-        self.url = self.url.with_scheme(URLObject(value).scheme)
+        url = URLObject(value)
+
+        if url.scheme:
+            self.url = self.url.with_scheme(url.scheme)
 
     def handle_host(self, value: str) -> None:
-        self.url = self.url.with_hostname(value)
+        if value:
+            self.url = self.url.with_hostname(value)
 
     def handle_host_from(self, value: str) -> None:
-        self.url = self.url.with_hostname(URLObject(value).hostname)
+        url = URLObject(value)
+
+        if url.hostname:
+            self.url = self.url.with_hostname(url.hostname)
 
     def handle_path(self, value: str) -> None:
         self.url = self.url.with_path(value)
@@ -201,7 +209,8 @@ class URLBuilder:
         self.url = self.url.with_fragment(URLObject(value).fragment)
 
     def handle_port(self, value: int | str) -> None:
-        self.url = self.url.with_port(int(value))
+        if value != "":
+            self.url = self.url.with_port(int(value))
 
     def handle_port_from(self, value: str) -> None:
         self.url = self.url.with_port(URLObject(value).port)
