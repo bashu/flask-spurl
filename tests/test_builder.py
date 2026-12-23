@@ -493,3 +493,241 @@ def test_no_arguments_raises() -> None:
 def test_unknown_argument_raises(name: str) -> None:
     with pytest.raises(TypeError, match=f"Unsupported spurl arguments: {name}"):
         build_url(base="http://example.com", **{name: "value"})
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "/x?a=0", "query": {"self": "1"}},
+            "/x?self=1",
+            id="query-mapping-self-key",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "add_query": {"self": "1"}},
+            "/x?a=0&self=1",
+            id="add-query-mapping-self-key",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "set_query": {"self": "1"}},
+            "/x?a=0&self=1",
+            id="set-query-mapping-self-key",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "query": {1: "x"}},
+            "/x?1=x",
+            id="query-mapping-non-string-key",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "add_query": {1: "x"}},
+            "/x?a=0&1=x",
+            id="add-query-mapping-non-string-key",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "set_query": {1: "x"}},
+            "/x?a=0&1=x",
+            id="set-query-mapping-non-string-key",
+        ),
+        pytest.param(
+            {"base": "/x", "toggle_query": {"self": "a,b"}},
+            "/x?self=a",
+            id="toggle-query-mapping-self-key",
+        ),
+    ],
+)
+def test_query_mapping_keys_are_preserved(arguments: dict, expected: str) -> None:
+    assert build_url(**arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "/x?a=0", "query": {"a": ["1", "2"], "b": "3"}},
+            "/x?a=1&a=2&b=3",
+            id="query-repeated-values",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "add_query": {"a": ["1", "2"], "b": "3"}},
+            "/x?a=0&a=1&a=2&b=3",
+            id="add-query-repeated-values",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "set_query": {"a": ["1", "2"], "b": "3"}},
+            "/x?a=1&a=2&b=3",
+            id="set-query-repeated-values",
+        ),
+    ],
+)
+def test_query_mapping_repeated_values_are_preserved(
+    arguments: dict,
+    expected: str,
+) -> None:
+    assert build_url(**arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "/x?a=0", "query_from": "/y?a=1&a=2&b=3"},
+            "/x?a=1&a=2&b=3",
+            id="query-from-repeated",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "add_query_from": "/y?a=1&a=2&b=3"},
+            "/x?a=0&a=1&a=2&b=3",
+            id="add-query-from-repeated",
+        ),
+        pytest.param(
+            {"base": "/x?a=1&c=0", "add_query_from": "/y?a=2&b=3&a=4"},
+            "/x?a=1&c=0&a=2&b=3&a=4",
+            id="add-query-from-repeated-keeps-existing",
+        ),
+        pytest.param(
+            {"base": "/x?a=1&c=0", "set_query_from": "/y?a=2&b=3&a=4"},
+            "/x?c=0&a=2&b=3&a=4",
+            id="set-query-from-repeated-replaces",
+        ),
+    ],
+)
+def test_query_from_preserves_repeated_parameters(
+    arguments: dict,
+    expected: str,
+) -> None:
+    assert build_url(**arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "/x?a=1&c=0", "add_query": "a=2&b=3&a=4"},
+            "/x?a=1&c=0&a=2&b=3&a=4",
+            id="add-query-repeated-string",
+        ),
+        pytest.param(
+            {"base": "/x?a=1&c=0", "set_query": "a=2&b=3&a=4"},
+            "/x?c=0&a=2&b=3&a=4",
+            id="set-query-repeated-string",
+        ),
+    ],
+)
+def test_query_string_preserves_repeated_parameters(
+    arguments: dict,
+    expected: str,
+) -> None:
+    assert build_url(**arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "/x?a=0", "add_query": "flag"},
+            "/x?a=0&flag",
+            id="add-query-flag",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "add_query_from": "/y?flag"},
+            "/x?a=0&flag",
+            id="add-query-from-flag",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "set_query": "flag"},
+            "/x?a=0&flag",
+            id="set-query-flag",
+        ),
+        pytest.param(
+            {"base": "/x?a=0", "set_query_from": "/y?flag"},
+            "/x?a=0&flag",
+            id="set-query-from-flag",
+        ),
+    ],
+)
+def test_flag_query_parameter_is_preserved(arguments: dict, expected: str) -> None:
+    assert build_url(**arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "/x?a=1;b=x/y", "add_query": ""},
+            "/x?a=1;b=x/y",
+            id="add-query-empty-string",
+        ),
+        pytest.param(
+            {"base": "/x?a=1;b=x/y", "add_query_from": "/y"},
+            "/x?a=1;b=x/y",
+            id="add-query-from-empty",
+        ),
+        pytest.param(
+            {"base": "/x?a=1;b=x/y", "set_query": ""},
+            "/x?a=1;b=x/y",
+            id="set-query-empty-string",
+        ),
+        pytest.param(
+            {"base": "/x?a=1;b=x/y", "set_query_from": "/y"},
+            "/x?a=1;b=x/y",
+            id="set-query-from-empty",
+        ),
+    ],
+)
+def test_empty_query_input_leaves_query_unchanged(
+    arguments: dict,
+    expected: str,
+) -> None:
+    assert build_url(**arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "query": None},
+            "http://example.com/x",
+            id="query-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "add_query": None},
+            "http://example.com/x?a=1",
+            id="add-query-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "set_query": None},
+            "http://example.com/x?a=1",
+            id="set-query-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "toggle_query": None},
+            "http://example.com/x?a=1",
+            id="toggle-query-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "remove_query_param": None},
+            "http://example.com/x?a=1",
+            id="remove-query-param-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "query_from": None},
+            "http://example.com/x",
+            id="query-from-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "add_query_from": None},
+            "http://example.com/x?a=1",
+            id="add-query-from-none",
+        ),
+        pytest.param(
+            {"base": "http://example.com/x?a=1", "set_query_from": None},
+            "http://example.com/x?a=1",
+            id="set-query-from-none",
+        ),
+    ],
+)
+def test_none_query_argument_means_empty_value(
+    arguments: dict,
+    expected: str,
+) -> None:
+    assert build_url(**arguments) == expected

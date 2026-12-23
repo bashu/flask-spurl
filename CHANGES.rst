@@ -1,6 +1,14 @@
 Changes
 -------
 
+Unreleased
+~~~~~~~~~~
+
+* Fixed query argument handling to match django-spurl: repeated parameters and
+  flag parameters are preserved, mapping keys such as ``self`` and non-string
+  keys are accepted, empty query input leaves the existing query unchanged where
+  appropriate, and ``None`` query arguments are treated as empty values.
+
 0.2.0 (2026-11-30)
 ~~~~~~~~~~~~~~~~~~
 
