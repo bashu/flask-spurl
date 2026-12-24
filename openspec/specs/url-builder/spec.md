@@ -100,7 +100,8 @@ produce an empty URL.
 
 `scheme` SHALL set the scheme when its value is not empty. `scheme_from` SHALL copy the scheme of another URL and leave the
 current scheme unchanged when the source URL has no scheme. For `secure`, `True`/`true`/`on` SHALL set `https`,
-`False`/`false`/`off` SHALL set `http`, and any other value SHALL raise `ValueError` naming the value.
+`False`/`false`/`off` SHALL set `http`, and any other value SHALL raise `ValueError` with a message beginning
+`Invalid spurl secure value:` and naming the value.
 
 #### Scenario: Secure from string
 
@@ -120,7 +121,8 @@ current scheme unchanged when the source URL has no scheme. For `secure`, `True`
 #### Scenario: Unrecognised secure value
 
 - **WHEN** the builder is called with `base="https://example.com"` and `secure="yes"`, `secure="1"` or `secure=None`
-- **THEN** `ValueError` is raised, its message contains the given value (`''` for `None`), and no URL is returned
+- **THEN** `ValueError` is raised, its message starts with `Invalid spurl secure value:` and contains the given value
+  (`''` for `None`), and no URL is returned
 
 #### Scenario: Scheme without host
 
@@ -434,3 +436,29 @@ The builder SHALL return the URL as a plain string without HTML escaping. Escapi
 
 - **WHEN** the builder is called with `base="http://www.google.com"`, `query="a=b"` and `add_query="c=d"`
 - **THEN** the result is `http://www.google.com?a=b&c=d`
+
+### Requirement: Multidict query values are preserved
+
+A query mapping that carries repeated keys through `lists()`, such as a Werkzeug `MultiDict` or a Django `QueryDict`, SHALL
+be treated like any other mapping with repeated values. `query`, `add_query` and `set_query` SHALL preserve every value of
+a repeated name and their order. `toggle_query` SHALL use the last value of each name.
+
+#### Scenario: Multidict replaces the query
+
+- **WHEN** the builder is called with `base="/x?a=0"` and `query` is a multidict with `a=1`, `a=2` and `b=3`
+- **THEN** the result is `/x?a=1&a=2&b=3`
+
+#### Scenario: Multidict adds to the query
+
+- **WHEN** the builder is called with `base="/x?a=0"` and `add_query` is a multidict with `a=1`, `a=2` and `b=3`
+- **THEN** the result is `/x?a=0&a=1&a=2&b=3`
+
+#### Scenario: Multidict sets query parameters
+
+- **WHEN** the builder is called with `base="/x?a=0&c=4"` and `set_query` is a multidict with `a=1`, `a=2` and `b=3`
+- **THEN** the result is `/x?c=4&a=1&a=2&b=3`
+
+#### Scenario: Multidict toggle uses the last value of a name
+
+- **WHEN** the builder is called with `base="/x?a=1"` and `toggle_query` is a multidict with `a=1,second` followed by `a=x,y`
+- **THEN** the result is `/x?a=x`

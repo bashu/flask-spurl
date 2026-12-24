@@ -2,6 +2,7 @@ from urllib.parse import parse_qsl
 from urllib.parse import urlsplit
 
 import pytest
+from werkzeug.datastructures import MultiDict
 
 from flask_spurl import build_url
 from flask_spurl.builder import convert_to_boolean
@@ -30,13 +31,13 @@ def test_convert_to_boolean(value: object, expected: bool) -> None:  # noqa: FBT
 
 @pytest.mark.parametrize("value", ["yes", "1", "randomstring", 1])
 def test_unrecognised_secure_value_raises(value: object) -> None:
-    with pytest.raises(ValueError, match=rf"Invalid secure value: {value!r}\."):
+    with pytest.raises(ValueError, match=rf"Invalid spurl secure value: {value!r}\."):
         build_url(base="https://example.com", secure=value)
 
 
 @pytest.mark.parametrize("value", ["", None])
 def test_empty_secure_value_is_reported_as_empty_string(value: object) -> None:
-    with pytest.raises(ValueError, match="Invalid secure value: ''\\."):
+    with pytest.raises(ValueError, match="Invalid spurl secure value: ''\\."):
         build_url(base="https://example.com", secure=value)
 
 
@@ -847,3 +848,37 @@ def test_none_item_in_list_argument_means_empty_value(
     expected: str,
 ) -> None:
     assert build_url(base=FULL_URL, **arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("argument", "base", "expected"),
+    [
+        pytest.param("query", "/x?a=0", "/x?a=1&a=2&b=3", id="query"),
+        pytest.param(
+            "add_query",
+            "/x?a=0",
+            "/x?a=0&a=1&a=2&b=3",
+            id="add-query",
+        ),
+        pytest.param(
+            "set_query",
+            "/x?a=0&c=4",
+            "/x?c=4&a=1&a=2&b=3",
+            id="set-query",
+        ),
+    ],
+)
+def test_multidict_query_values_are_preserved(
+    argument: str,
+    base: str,
+    expected: str,
+) -> None:
+    value = MultiDict([("a", "1"), ("a", "2"), ("b", "3")])
+
+    assert build_url(base=base, **{argument: value}) == expected
+
+
+def test_multidict_toggle_query_uses_last_value() -> None:
+    value = MultiDict([("a", "1,second"), ("a", "x,y")])
+
+    assert build_url(base="/x?a=1", toggle_query=value) == "/x?a=x"

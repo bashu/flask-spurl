@@ -102,6 +102,11 @@ Spurl knows where the query is and adds the parameter to it:
         <a href="{{ spurl(base=url, add_query="referrer=mysite.com") }}">{{ title }}</a>
     {% endfor %}
 
+Query arguments take either a query string or a mapping. A mapping
+with repeated keys, such as ``request.args``, keeps every value of
+each parameter: ``spurl(base=request.url, set_query=request.args)``
+replaces the current parameters with those in the request.
+
 Matching the page's scheme
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -230,10 +235,11 @@ then ``set_query``, then ``add_query`` again, nest the calls:
 ``spurl(base=spurl(base=url, add_query="a=1", set_query="b=2"), add_query="c=3")``.
 
 Unknown arguments, and calls without arguments, raise ``TypeError``.
-By default Jinja turns a missing template variable into an empty
-string, so ``spurl(base=missing)`` quietly gives an empty URL. Set
-``app.jinja_env.undefined = jinja2.StrictUndefined`` to make missing
-variables fail instead.
+Spurl treats a missing Jinja template variable as an empty string, so
+``spurl(base=missing)`` quietly gives an empty URL, and the same
+applies to every argument, including items of a list and values in a
+mapping. Set ``app.jinja_env.undefined = jinja2.StrictUndefined`` to
+make missing variables fail instead.
 
 Escaping and security
 ---------------------

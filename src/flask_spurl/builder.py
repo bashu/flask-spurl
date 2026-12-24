@@ -27,7 +27,7 @@ def convert_to_boolean(value: object) -> bool:
             return False
 
     msg = (
-        f"Invalid secure value: {value!r}. "
+        f"Invalid spurl secure value: {value!r}. "
         "Use True, False, 'true', 'on', 'false' or 'off'."
     )
     raise ValueError(msg)
@@ -39,13 +39,19 @@ def parse_query(value: str | Mapping[str, Any] | None) -> QueryString:
     Strings are parsed so repeated parameters and flag parameters are preserved.
     Mappings are passed through ``QueryString.set_params`` positionally so
     repeated values, non-string keys and keys named ``self`` are preserved.
-    ``None`` is treated as an empty query.
+    Multidicts, such as Werkzeug's ``MultiDict``, keep their repeated values
+    through ``lists()``. ``None`` is treated as an empty query.
     """
     if value is None:
         return QueryString("")
 
     if isinstance(value, str):
         return QueryString(value)
+
+    lists = getattr(value, "lists", None)
+
+    if callable(lists):
+        value = dict(lists())
 
     return QueryString().set_params(value)
 
@@ -157,7 +163,12 @@ class URLBuilder:
         elif isinstance(value, str):
             items = list(QueryString(value).dict.items())
         elif isinstance(value, Mapping):
-            items = list(value.items())
+            lists = getattr(value, "lists", None)
+
+            if callable(lists):
+                items = [(name, values[-1]) for name, values in lists() if values]
+            else:
+                items = list(value.items())
         else:
             items = list(parse_query(value).dict.items())
 
