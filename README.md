@@ -5,9 +5,9 @@
 | Name                             |    Stmts |     Miss |   Cover |   Missing |
 |--------------------------------- | -------: | -------: | ------: | --------: |
 | src/flask\_spurl/\_\_init\_\_.py |        4 |        0 |    100% |           |
-| src/flask\_spurl/builder.py      |      131 |        4 |     97% |45, 136, 156, 162 |
-| src/flask\_spurl/extension.py    |        9 |        0 |    100% |           |
-| **TOTAL**                        |  **144** |    **4** | **97%** |           |
+| src/flask\_spurl/builder.py      |      137 |        4 |     97% |46, 142, 162, 173 |
+| src/flask\_spurl/extension.py    |       30 |        5 |     83% |     29-46 |
+| **TOTAL**                        |  **171** |    **9** | **95%** |           |
 
 
 ## Setup coverage badge
