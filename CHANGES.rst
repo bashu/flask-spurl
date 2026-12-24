@@ -1,6 +1,27 @@
 Changes
 -------
 
+0.3.0 (2026-12-24)
+~~~~~~~~~~~~~~~~~~
+
+* Fixed query argument handling to match django-spurl: repeated parameters and
+  flag parameters are preserved, mapping keys such as ``self`` and non-string
+  keys are accepted, empty query input leaves the existing query unchanged where
+  appropriate, and ``None`` query arguments are treated as empty values.
+
+* ``None`` is now treated the same as an empty string for every argument, matching
+  django-spurl. Empty and ``None`` non-query values no longer raise ``TypeError`` or
+  ``AttributeError``, and copying from a URL without a scheme or host leaves those
+  components unchanged. As a result, ``base=None`` produces ``""`` instead of
+  ``"None"``, and the ``ValueError`` message for ``secure=None`` names ``''``.
+
+* Missing Jinja template variables are now treated as empty strings for every
+  ``spurl`` argument, including list items and mapping values, as documented.
+  ``StrictUndefined`` still raises and ``DebugUndefined`` keeps its marker.
+  Query arguments also preserve repeated values from multidicts such as
+  ``request.args``. The ``secure`` ``ValueError`` message now begins with
+  ``Invalid spurl secure value:``.
+
 0.2.0 (2026-11-30)
 ~~~~~~~~~~~~~~~~~~
 

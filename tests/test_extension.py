@@ -3,6 +3,8 @@ from collections.abc import Callable
 from flask import Flask
 
 import pytest
+from jinja2 import DebugUndefined
+from jinja2 import StrictUndefined
 from jinja2.exceptions import UndefinedError
 
 from flask_spurl import Spurl
@@ -119,5 +121,60 @@ def test_undefined_secure_value_raises(make_app: MakeApp, render: Render) -> Non
     app = make_app()
     Spurl(app)
 
-    with pytest.raises(ValueError, match="Invalid secure value: Undefined"):
+    with pytest.raises(ValueError, match="Invalid spurl secure value: ''"):
         render(app, '{{ spurl(base="https://example.com", secure=missing) }}')
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("{{ spurl(base=missing) }}", "", id="base"),
+        pytest.param(
+            '{{ spurl(base="https://example.com:8000/x?a=1#f", port=missing) }}',
+            "https://example.com:8000/x?a=1#f",
+            id="port",
+        ),
+        pytest.param(
+            '{{ spurl(base="/x", add_query=[missing, "a=1"]) }}',
+            "/x?a=1",
+            id="list-item",
+        ),
+        pytest.param(
+            '{{ spurl(base="/x", query={"a": missing}) }}',
+            "/x?a=",
+            id="mapping-value",
+        ),
+    ],
+)
+def test_missing_template_variable_means_empty_value(
+    make_app: MakeApp,
+    render: Render,
+    source: str,
+    expected: str,
+) -> None:
+    app = make_app()
+    Spurl(app)
+
+    assert render(app, source) == expected
+
+
+def test_strict_undefined_raises(make_app: MakeApp, render: Render) -> None:
+    app = make_app()
+    app.jinja_env.undefined = StrictUndefined
+    Spurl(app)
+
+    with pytest.raises(UndefinedError):
+        render(app, "{{ spurl(base=missing) }}")
+
+
+def test_debug_undefined_keeps_marker(make_app: MakeApp, render: Render) -> None:
+    app = make_app()
+    app.jinja_env.undefined = DebugUndefined
+    Spurl(app)
+
+    rendered = render(
+        app,
+        '{{ spurl(base="http://example.com/", path=missing) }}',
+    )
+
+    assert rendered == "http://example.com/{{ missing }}"

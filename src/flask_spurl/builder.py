@@ -27,18 +27,40 @@ def convert_to_boolean(value: object) -> bool:
             return False
 
     msg = (
-        f"Invalid secure value: {value!r}. "
+        f"Invalid spurl secure value: {value!r}. "
         "Use True, False, 'true', 'on', 'false' or 'off'."
     )
     raise ValueError(msg)
 
 
-def parse_query(query: str | Mapping[str, Any]) -> Mapping[str, Any]:
-    """Return a query given as a string as a dict; return a mapping unchanged."""
-    if isinstance(query, str):
-        return QueryString(query).dict
+def parse_query(value: str | Mapping[str, Any] | None) -> QueryString:
+    """Return a query string, mapping or ``None`` as a ``QueryString``.
 
-    return query
+    Strings are parsed so repeated parameters and flag parameters are preserved.
+    Mappings are passed through ``QueryString.set_params`` positionally so
+    repeated values, non-string keys and keys named ``self`` are preserved.
+    Multidicts, such as Werkzeug's ``MultiDict``, keep their repeated values
+    through ``lists()``. ``None`` is treated as an empty query.
+    """
+    if value is None:
+        return QueryString("")
+
+    if isinstance(value, str):
+        return QueryString(value)
+
+    lists = getattr(value, "lists", None)
+
+    if callable(lists):
+        value = dict(lists())
+
+    return QueryString().set_params(value)
+
+
+def _query_items(
+    value: str | Mapping[str, Any] | None,
+) -> list[tuple[str, str | None]]:
+    """Return query parameters as a list of ``(name, value)`` pairs."""
+    return list(parse_query(value).list)
 
 
 class URLBuilder:
@@ -69,7 +91,7 @@ class URLBuilder:
             items = value if isinstance(value, list | tuple) else (value,)
 
             for item in items:
-                handler(item)
+                handler("" if item is None else item)
 
         self.set_sensible_defaults()
 
@@ -85,28 +107,40 @@ class URLBuilder:
         scheme = "https" if convert_to_boolean(value) else "http"
         self.url = self.url.with_scheme(scheme)
 
-    def handle_query(self, value: str | Mapping[str, Any]) -> None:
-        query = (
-            QueryString().set_params(**value) if isinstance(value, Mapping) else value
-        )
-        self.url = self.url.with_query(QueryString(query))
+    def handle_query(self, value: str | Mapping[str, Any] | None) -> None:
+        self.url = self.url.with_query(parse_query(value))
 
-    def handle_query_from(self, value: str) -> None:
+    def handle_query_from(self, value: str | None) -> None:
         self.url = self.url.with_query(URLObject(value).query)
 
-    def handle_add_query(self, value: str | Mapping[str, Any]) -> None:
-        self.url = self.url.add_query_params(**parse_query(value))
+    def handle_add_query(self, value: str | Mapping[str, Any] | None) -> None:
+        query_items = _query_items(value)
 
-    def handle_add_query_from(self, value: str) -> None:
-        self.url = self.url.add_query_params(**URLObject(value).query.dict)
+        if not query_items:
+            return
 
-    def handle_set_query(self, value: str | Mapping[str, Any]) -> None:
-        self.url = self.url.set_query_params(**parse_query(value))
+        self.url = self.url.with_query(self.url.query.add_params(query_items))
 
-    def handle_set_query_from(self, value: str) -> None:
-        self.url = self.url.set_query_params(**URLObject(value).query.dict)
+    def handle_add_query_from(self, value: str | None) -> None:
+        self.handle_add_query(URLObject(value).query)
 
-    def handle_remove_query_param(self, value: str) -> None:
+    def handle_set_query(self, value: str | Mapping[str, Any] | None) -> None:
+        query_items = _query_items(value)
+
+        if not query_items:
+            return
+
+        names = [name for name, _ in query_items]
+        query = self.url.query.del_params(names).add_params(query_items)
+        self.url = self.url.with_query(query)
+
+    def handle_set_query_from(self, value: str | None) -> None:
+        self.handle_set_query(URLObject(value).query)
+
+    def handle_remove_query_param(self, value: str | None) -> None:
+        if value is None:
+            value = ""
+
         if "=" in value:
             name, param_value = value.split("=", 1)
             self.url = self.url.del_query_param_value(name, param_value)
@@ -121,10 +155,24 @@ class URLBuilder:
         ]
         self.url = self.url.with_query(self.url.query.del_params(params_to_remove))
 
-    def handle_toggle_query(self, value: str | Mapping[str, Any]) -> None:
+    def handle_toggle_query(self, value: str | Mapping[str, Any] | None) -> None:
         current_query = self.url.query.dict
 
-        for name, values in parse_query(value).items():
+        if value is None:
+            items: list[tuple[Any, Any]] = []
+        elif isinstance(value, str):
+            items = list(QueryString(value).dict.items())
+        elif isinstance(value, Mapping):
+            lists = getattr(value, "lists", None)
+
+            if callable(lists):
+                items = [(name, values[-1]) for name, values in lists() if values]
+            else:
+                items = list(value.items())
+        else:
+            items = list(parse_query(value).dict.items())
+
+        for name, values in items:
             first, second = values.split(",") if isinstance(values, str) else values
 
             if name in current_query and current_query[name] == first:
@@ -134,16 +182,24 @@ class URLBuilder:
                 self.url = self.url.set_query_param(name, first)
 
     def handle_scheme(self, value: str) -> None:
-        self.url = self.url.with_scheme(value)
+        if value:
+            self.url = self.url.with_scheme(value)
 
     def handle_scheme_from(self, value: str) -> None:
-        self.url = self.url.with_scheme(URLObject(value).scheme)
+        url = URLObject(value)
+
+        if url.scheme:
+            self.url = self.url.with_scheme(url.scheme)
 
     def handle_host(self, value: str) -> None:
-        self.url = self.url.with_hostname(value)
+        if value:
+            self.url = self.url.with_hostname(value)
 
     def handle_host_from(self, value: str) -> None:
-        self.url = self.url.with_hostname(URLObject(value).hostname)
+        url = URLObject(value)
+
+        if url.hostname:
+            self.url = self.url.with_hostname(url.hostname)
 
     def handle_path(self, value: str) -> None:
         self.url = self.url.with_path(value)
@@ -164,7 +220,8 @@ class URLBuilder:
         self.url = self.url.with_fragment(URLObject(value).fragment)
 
     def handle_port(self, value: int | str) -> None:
-        self.url = self.url.with_port(int(value))
+        if value != "":
+            self.url = self.url.with_port(int(value))
 
     def handle_port_from(self, value: str) -> None:
         self.url = self.url.with_port(URLObject(value).port)
